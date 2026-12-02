@@ -56,4 +56,59 @@ vectorstore = Chroma.from_documents(
 )
 
 # Create a vector retriever
-# vector_retriever = 
+vector_retriever = vectorstore.as_retriever(
+    search_kwargs={'k':3}
+)
+
+print('vector retriever ready!')
+
+# Create a BM25 retriever
+# It works on the raw text so we just pass raw text and not the embedding or vector store
+bm25_retriever = BM25Retriever.from_documents(
+    document,
+    k=3
+    )
+
+print('BM25 retriever ready!')
+
+# Create an ensemble retriever
+ensemble_retriever = EnsembleRetriever(
+    retrievers=[vector_retriever, bm25_retriever],
+    weights=[0.5,0.5]
+)
+
+print('Ensemble/Hybrid retriever ready!')
+
+
+#Hybrid Search
+
+query = 'How to configure the router settings?'
+
+print(f'Query: {query}')
+
+# Retrieve documents using the ensemble retriever
+ensemble_docs = ensemble_retriever.invoke(query)
+print(f'\nHybrid Search: Found {len(ensemble_docs)} documents')
+print(ensemble_docs)
+
+def test_query(query, name, retriever):
+    '''Test a query and show results'''
+    results = retriever.invoke(query)
+    print(f'\n{name} Results')
+    for i, doc in enumerate(results):
+        print(f'Score {i}: {doc.page_content}\n{doc.metadata}\n')
+
+# Test queries
+queries = [
+    'SKU-7742X specifications',
+    'E_CONN_REFUSED error',
+    'How do I authenticate',
+    'WCAG compliance'
+    'router configuration',
+]
+
+for query in queries:
+    print(f'Query: {query}')
+    test_query(query, 'Vector Search', vector_retriever)
+    test_query(query, 'BM25 Search', bm25_retriever)
+    test_query(query, 'Hybrid Search', ensemble_retriever)
